@@ -168,6 +168,16 @@ enum UITestHarness {
         check(vc.directTabBtn.control.accessibilityPerformPress(), "smoke-tab-direct")
         win.layoutIfNeeded()
         check(model.shareTab == .direct && !vc.directCard.view.isHidden, "smoke-tab-direct-state")
+        let longToken = model.directToken
+        model.directToken = "7K42QX"
+        win.layoutIfNeeded()
+        let codeLabel = vc.directCard.accessCodeLabel
+        check(codeLabel.stringValue == "7K42QX" && !codeLabel.isHiddenOrHasHiddenAncestor, "smoke-access-code")
+        check(codeLabel.frame.width >= codeLabel.intrinsicContentSize.width - 1, "smoke-access-code-clipped")
+        let addressLabel = vc.directCard.interfaceLabel
+        check(addressLabel.frame.width >= addressLabel.intrinsicContentSize.width - 1, "smoke-address-clipped")
+        model.directToken = longToken
+        win.layoutIfNeeded()
 
         check(vc.directCard.portPill.accessibilityPerformPress(), "smoke-popover-open")
         pump(0.02)
