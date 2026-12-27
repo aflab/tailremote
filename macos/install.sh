@@ -12,9 +12,15 @@ rsync -a --delete .build/TailRemote.app/ "$app/"
 codesign --verify --deep --strict "$app"
 
 cli_target="$app/Contents/MacOS/TailRemote"
-if [[ -d /opt/homebrew/bin && -w /opt/homebrew/bin ]]; then
-    ln -sf "$cli_target" /opt/homebrew/bin/tailremote
-    printf 'Installed %s (CLI: /opt/homebrew/bin/tailremote)\n' "$app"
+# Homebrew's bin directory: /usr/local on Intel, /opt/homebrew on Apple Silicon.
+if [[ "$(uname -m)" == "x86_64" ]]; then
+    cli_dir=/usr/local/bin
+else
+    cli_dir=/opt/homebrew/bin
+fi
+if [[ -d "$cli_dir" && -w "$cli_dir" ]]; then
+    ln -sf "$cli_target" "$cli_dir/tailremote"
+    printf 'Installed %s (CLI: %s/tailremote)\n' "$app" "$cli_dir"
 else
     mkdir -p "$HOME/.local/bin"
     ln -sf "$cli_target" "$HOME/.local/bin/tailremote"

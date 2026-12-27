@@ -17,6 +17,23 @@ for arg in "$@"; do
 done
 sdk_version=$(xcrun --show-sdk-version)
 arch=${ARCH:-$(uname -m)}
+
+# Package.swift links static Mbed TLS. Build the bundled subset for the target arch
+# unless the caller chose a prefix or only a Homebrew copy is present. The script
+# exits early when the installed copy is current, and rebuilds it if the arch differs.
+if [[ -z "${TAILRTC_MBEDTLS_PREFIX:-}" ]]; then
+    homebrew_mbedtls=""
+    for prefix in /opt/homebrew/opt/mbedtls@3 /usr/local/opt/mbedtls@3 /opt/homebrew/opt/mbedtls /usr/local/opt/mbedtls; do
+        if [[ -f "$prefix/lib/libmbedtls.a" ]]; then
+            homebrew_mbedtls=$prefix
+            break
+        fi
+    done
+    if [[ -d ../tailrtc/.deps/mbedtls-min || -z "$homebrew_mbedtls" ]]; then
+        ARCH="$arch" ../tailrtc/scripts/build_mbedtls_min.sh >&2
+    fi
+fi
+
 build_flags=(
   -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$sdk_version"
 )

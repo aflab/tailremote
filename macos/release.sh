@@ -50,8 +50,12 @@ package_tar_xz() {
     if ! command -v xz >/dev/null 2>&1; then
         return 0
     fi
+    local bcj=--arm64
+    if [[ "$arch" == "x86_64" ]]; then
+        bcj=--x86
+    fi
     COPYFILE_DISABLE=1 tar -C "$(dirname "$app")" -cf - "$(basename "$app")" \
-        | xz --arm64 --lzma2=preset=9e,lc=2,lp=2 > "$tar_xz_path"
+        | xz "$bcj" --lzma2=preset=9e,lc=2,lp=2 > "$tar_xz_path"
 }
 
 verify_codesign_metadata() {
