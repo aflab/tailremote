@@ -438,8 +438,11 @@ final class DirectShareCard: NSObject {
     private let expandedStack = HubTheme.makeStack(orientation: .vertical, alignment: .width, spacing: 16)
     private let noInterfaceLabel = HubTheme.makeLabel("", size: 12, color: .secondaryLabelColor)
     private let interfacePicker = HubActionControl()
-    private let interfaceLabel = HubTheme.makeLabel("", size: 12.5, weight: .medium, monospaced: true)
+    let interfaceLabel = HubTheme.makeLabel("", size: 12.5, weight: .medium, monospaced: true)
     private let interfaceChevron = HubTheme.makeSymbolView("chevron.up.down", size: 10, weight: .semibold, tint: .secondaryLabelColor)
+    private let accessCodeTitleLabel = HubTheme.makeLabel("", size: 12, color: .secondaryLabelColor)
+    let accessCodeLabel = HubTheme.makeLabel("", size: 13, weight: .semibold, monospaced: true)
+    private let accessCodeRow = HubTheme.makeStack(orientation: .horizontal, alignment: .firstBaseline, spacing: 8)
     private let copyButton = ModernButton(variant: .primary, compact: false)
     private let rotateButton = ModernButton(variant: .icon, compact: false, leadingSymbol: "arrow.clockwise")
     private let aiCopyButton = ModernButton(variant: .secondary, compact: true, title: AppLanguage.shared.t("ai.copy"))
@@ -488,7 +491,7 @@ final class DirectShareCard: NSObject {
         interfacePicker.layer?.borderWidth = 1
         interfacePicker.focusRingCornerRadius = 8
         interfaceLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 12.5, weight: .medium)
-        interfaceLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        interfaceLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         interfaceChevron.setContentHuggingPriority(.required, for: .horizontal)
         let pickerStack = HubTheme.makeStack(
             [interfaceLabel, HubTheme.makeSpacer(minWidth: 8, priority: .init(1)), interfaceChevron],
@@ -525,7 +528,16 @@ final class DirectShareCard: NSObject {
         rotateButton.onClick = { [weak self] in self?.onRotateToken?() }
 
         let buttonRow = HubTheme.makeStack([copyButton, rotateButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
-        let leftControls = HubTheme.makeStack([noInterfaceLabel, interfacePicker, buttonRow], orientation: .vertical, alignment: .width, spacing: 12)
+        // The web sign-in page asks for this code when the address is typed by hand.
+        accessCodeLabel.isSelectable = true
+        accessCodeLabel.lineBreakMode = .byTruncatingMiddle
+        accessCodeTitleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        accessCodeRow.addArrangedSubview(accessCodeTitleLabel)
+        accessCodeRow.addArrangedSubview(accessCodeLabel)
+        accessCodeRow.addArrangedSubview(HubTheme.makeSpacer(priority: .init(1)))
+        accessCodeRow.widthAnchor.constraint(lessThanOrEqualToConstant: 230).isActive = true
+
+        let leftControls = HubTheme.makeStack([noInterfaceLabel, interfacePicker, accessCodeRow, buttonRow], orientation: .vertical, alignment: .width, spacing: 12)
         leftControls.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         let bodyRow = HubTheme.makeStack([leftControls, HubTheme.makeSpacer(minWidth: 8, priority: .init(1)), qrBadge.view], orientation: .horizontal, alignment: .centerY, spacing: 14)
 
@@ -588,6 +600,12 @@ final class DirectShareCard: NSObject {
             interfacePicker.customAccessibilityLabel = selected.label
             interfaceChevron.isHidden = state.directInterfaces.count <= 1
         }
+
+        accessCodeRow.isHidden = state.directToken.isEmpty
+        accessCodeTitleLabel.stringValue = lang.t("direct.accessCode")
+        accessCodeLabel.stringValue = state.directToken
+        accessCodeLabel.toolTip = state.directToken
+        accessCodeLabel.setAccessibilityLabel(lang.t("direct.accessCode"))
 
         let shareURL = state.directShareURL
         configureShareCopyButton(copyButton, copied: state.directCopied, lang: lang)
